@@ -1,11 +1,12 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Routes,
   Route,
   useNavigate,
   useLocation
 } from "react-router-dom";
+import API from "./api";
 import "./App.css";
 
 function BookLoop() {
@@ -22,6 +23,7 @@ function BookLoop() {
   const [newCategory, setNewCategory] = useState("Fiction");
   const [message, setMessage] = useState("");
 
+  // Sample books
   const [books, setBooks] = useState([
     {
       id: 1,
@@ -29,8 +31,7 @@ function BookLoop() {
       author: "James Clear",
       category: "Self Help",
       image: "https://covers.openlibrary.org/b/isbn/9780735211292-L.jpg",
-      description:
-        "A practical guide to building good habits, breaking bad ones and improving your daily life.",
+      description: "A practical guide to building good habits, breaking bad ones and improving your daily life.",
       condition: "Good",
       owner: "Rahul"
     },
@@ -40,8 +41,7 @@ function BookLoop() {
       author: "Paulo Coelho",
       category: "Fiction",
       image: "https://covers.openlibrary.org/b/isbn/9780062315007-L.jpg",
-      description:
-        "An inspiring story about following your dreams and discovering your destiny.",
+      description: "An inspiring story about following your dreams and discovering your destiny.",
       condition: "Excellent",
       owner: "Priya"
     },
@@ -51,8 +51,7 @@ function BookLoop() {
       author: "Robert Kiyosaki",
       category: "Finance",
       image: "https://covers.openlibrary.org/b/isbn/9781612680194-L.jpg",
-      description:
-        "Learn about financial education, money management and building wealth.",
+      description: "Learn about financial education, money management and building wealth.",
       condition: "Good",
       owner: "Arun"
     },
@@ -62,8 +61,7 @@ function BookLoop() {
       author: "A.P.J. Abdul Kalam",
       category: "Biography",
       image: "https://covers.openlibrary.org/b/isbn/9788173711466-L.jpg",
-      description:
-        "The inspiring autobiography of Dr. A.P.J. Abdul Kalam.",
+      description: "The inspiring autobiography of Dr. A.P.J. Abdul Kalam.",
       condition: "Good",
       owner: "Sneha"
     },
@@ -73,8 +71,7 @@ function BookLoop() {
       author: "Morgan Housel",
       category: "Finance",
       image: "https://covers.openlibrary.org/b/isbn/9780857197689-L.jpg",
-      description:
-        "Understand how people think about money and make financial decisions.",
+      description: "Understand how people think about money and make financial decisions.",
       condition: "Excellent",
       owner: "Karthik"
     },
@@ -84,14 +81,35 @@ function BookLoop() {
       author: "Hector Garcia",
       category: "Self Help",
       image: "https://covers.openlibrary.org/b/isbn/9780143130727-L.jpg",
-      description:
-        "Discover the Japanese concept of finding purpose and meaning in life.",
+      description: "Discover the Japanese concept of finding purpose and meaning in life.",
       condition: "Good",
       owner: "Divya"
     }
   ]);
 
-  // Get current page from URL
+  // Fetch books from MongoDB
+  useEffect(() => {
+    const fetchBooks = async () => {
+      try {
+        const response = await API.get("/books");
+
+        if (response.data.length > 0) {
+          const updatedBooks = response.data.map((book) => ({
+            ...book,
+            id: book._id
+          }));
+
+          setBooks(updatedBooks);
+        }
+      } catch (error) {
+        console.log("Backend connection error:", error.message);
+      }
+    };
+
+    fetchBooks();
+  }, []);
+
+  // Page names
   const pagePaths = {
     "/": "Dashboard",
     "/books": "Browse Books",
@@ -105,11 +123,11 @@ function BookLoop() {
   const activePage =
     pagePaths[location.pathname] || "Browse Books";
 
-  // Get selected book from URL
-  const bookMatch = location.pathname.match(/^\/books\/(\d+)$/);
+  // Selected book
+  const bookMatch = location.pathname.match(/^\/books\/([^/]+)$/);
 
   const selectedBook = bookMatch
-    ? books.find((book) => book.id === Number(bookMatch[1]))
+    ? books.find((book) => String(book.id) === bookMatch[1])
     : null;
 
   const menuItems = [
@@ -129,7 +147,7 @@ function BookLoop() {
       book.author.toLowerCase().includes(search.toLowerCase())
   );
 
-  // Navigate between pages
+  // Navigate pages
   function openPage(page) {
     const paths = {
       Dashboard: "/",
@@ -146,7 +164,7 @@ function BookLoop() {
     navigate(paths[page]);
   }
 
-  // Add or remove wishlist
+  // Wishlist
   function addToWishlist(book) {
     setWishlist((old) =>
       old.some((item) => item.id === book.id)
@@ -155,18 +173,36 @@ function BookLoop() {
     );
   }
 
-  // Request book exchange
-  function requestExchange(book) {
-    if (!requests.some((item) => item.id === book.id)) {
+  // Exchange request
+  async function requestExchange(book) {
+    if (requests.some((item) => item.id === book.id)) {
+      setMessage("You have already requested this book.");
+      return;
+    }
+
+    try {
+      // Send request to backend for MongoDB books
+      if (typeof book.id === "string" && /^[a-f\d]{24}$/i.test(book.id)) {
+        await API.post("/exchanges", {
+          book: book.id,
+          requester: "Reader",
+          owner: book.owner,
+          message: "I would like to exchange this book."
+        });
+      }
+
       setRequests((old) => [...old, book]);
       setMessage("Your exchange request has been added!");
-    } else {
-      setMessage("You have already requested this book.");
+    } catch (error) {
+      setMessage(
+        error.response?.data?.message ||
+        "Unable to send exchange request. Please try again."
+      );
     }
   }
 
-  // Add a new book
-  function addBook(e) {
+  // Add a new book to MongoDB
+  async function addBook(e) {
     e.preventDefault();
 
     if (!newTitle.trim() || !newAuthor.trim()) {
@@ -174,31 +210,43 @@ function BookLoop() {
       return;
     }
 
-    const book = {
-      id: Date.now(),
+    const bookData = {
       title: newTitle,
       author: newAuthor,
       category: newCategory,
-      image:
-        newImage.trim() ||
-        "https://placehold.co/300x420?text=Book+Cover",
+      image: newImage.trim() || "https://placehold.co/300x420?text=Book+Cover",
       description: "A book shared by a BookLoop member.",
       condition: "Good",
       owner: "You"
     };
 
-    setBooks((old) => [...old, book]);
-    setMyBooks((old) => [...old, book]);
+    try {
+      const response = await API.post("/books", bookData);
 
-    setNewTitle("");
-    setNewAuthor("");
-    setNewImage("");
+      const savedBook = {
+        ...response.data.book,
+        id: response.data.book._id
+      };
 
-    setMessage("Your book has been shared successfully!");
-    navigate("/my-books");
+      setBooks((old) => [...old, savedBook]);
+      setMyBooks((old) => [...old, savedBook]);
+
+      setNewTitle("");
+      setNewAuthor("");
+      setNewImage("");
+      setNewCategory("Fiction");
+
+      setMessage("Your book has been saved successfully!");
+      navigate("/my-books");
+    } catch (error) {
+      setMessage(
+        error.response?.data?.message ||
+        "Unable to save book. Check whether the backend is running."
+      );
+    }
   }
 
-  // Display book cards
+  // Book cards
   function renderBookCards(list) {
     if (list.length === 0) {
       return <p>No books available here yet.</p>;
@@ -492,9 +540,7 @@ function BookLoop() {
 
                       <input
                         value={newTitle}
-                        onChange={(e) =>
-                          setNewTitle(e.target.value)
-                        }
+                        onChange={(e) => setNewTitle(e.target.value)}
                         placeholder="Enter book title"
                       />
 
@@ -502,9 +548,7 @@ function BookLoop() {
 
                       <input
                         value={newAuthor}
-                        onChange={(e) =>
-                          setNewAuthor(e.target.value)
-                        }
+                        onChange={(e) => setNewAuthor(e.target.value)}
                         placeholder="Enter author name"
                       />
 
@@ -512,9 +556,7 @@ function BookLoop() {
 
                       <select
                         value={newCategory}
-                        onChange={(e) =>
-                          setNewCategory(e.target.value)
-                        }
+                        onChange={(e) => setNewCategory(e.target.value)}
                       >
                         <option>Fiction</option>
                         <option>Self Help</option>
@@ -527,9 +569,7 @@ function BookLoop() {
 
                       <input
                         value={newImage}
-                        onChange={(e) =>
-                          setNewImage(e.target.value)
-                        }
+                        onChange={(e) => setNewImage(e.target.value)}
                         placeholder="Paste image URL"
                       />
 
@@ -664,7 +704,7 @@ function BookLoop() {
   );
 }
 
-// Main App with React Router
+// Main App
 function App() {
   return (
     <Routes>
