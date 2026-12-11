@@ -4,27 +4,46 @@ const mongoose = require("mongoose");
 const userSchema = new mongoose.Schema({
     name: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
-
     email: {
         type: String,
         required: true,
-        unique: true
+        unique: true,
+        lowercase: true,
+        trim: true
     },
-
     password: {
         type: String,
         required: true
     },
-
     phone: {
-        type: String
+        type: String,
+        default: ""
+    },
+    whatsapp: {
+        type: String,
+        default: ""
+    },
+    city: {
+        type: String,
+        default: ""
+    },
+    preferredContact: {
+        type: String,
+        enum: ["WhatsApp", "Phone", "Email"],
+        default: "WhatsApp"
+    },
+    bio: {
+        type: String,
+        default: ""
+    },
+    profilePicture: {
+        type: String,
+        default: ""
     }
-
-}, {
-    timestamps: true
-});
+}, { timestamps: true });
 
 const User = mongoose.model("User", userSchema);
 
