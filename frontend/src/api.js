@@ -2,7 +2,10 @@
 import axios from "axios";
 
 const API = axios.create({
-    baseURL: "http://localhost:5000/api"
+    baseURL: "https://onlinebookexchangeportal.onrender.com/api",
+    headers: {
+        "Content-Type": "application/json"
+    }
 });
 
 // Automatically attach JWT token to API requests
@@ -17,6 +20,19 @@ API.interceptors.request.use(
         return config;
     },
     (error) => {
+        return Promise.reject(error);
+    }
+);
+
+// Handle API response errors
+API.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        console.error(
+            "BookLoop API Error:",
+            error.response?.data || error.message
+        );
+
         return Promise.reject(error);
     }
 );
