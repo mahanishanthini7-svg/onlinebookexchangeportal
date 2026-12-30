@@ -16,7 +16,18 @@ function getBookImageUrl(image) {
   }
 
   if (image.startsWith("/uploads/")) {
-    return `http://localhost:5000${image}`;
+    return `https://onlinebookexchangeportal.onrender.com${image}`;
+  }
+
+  if (image.startsWith("uploads/")) {
+    return `https://onlinebookexchangeportal.onrender.com/${image}`;
+  }
+
+  if (image.startsWith("http://localhost:5000/uploads/")) {
+    return image.replace(
+      "http://localhost:5000",
+      "https://onlinebookexchangeportal.onrender.com"
+    );
   }
 
   return image;
@@ -41,8 +52,6 @@ function BookLoop() {
   const [wishlist, setWishlist] = useState([]);
   const [myBooks, setMyBooks] = useState([]);
   const [exchangeRequests, setExchangeRequests] = useState([]);
-
-  // Only real books from MongoDB
   const [books, setBooks] = useState([]);
 
   const [profile, setProfile] = useState(
@@ -51,7 +60,6 @@ function BookLoop() {
 
   const [profileMessage, setProfileMessage] = useState("");
 
-  // Profile picture states
   const [profilePictureFile, setProfilePictureFile] = useState(null);
   const [profilePicturePreview, setProfilePicturePreview] = useState("");
 
@@ -63,14 +71,12 @@ function BookLoop() {
   const [offeredAuthor, setOfferedAuthor] = useState("");
   const [offeredCondition, setOfferedCondition] = useState("Good");
 
-  // Share book states
   const [newTitle, setNewTitle] = useState("");
   const [newAuthor, setNewAuthor] = useState("");
   const [newImage, setNewImage] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
   const [newCategory, setNewCategory] = useState("Fiction");
 
-  // Fetch only books shared by real users
   const fetchBooks = async () => {
     try {
       const response = await API.get("/books");
@@ -86,7 +92,6 @@ function BookLoop() {
     }
   };
 
-  // Fetch books shared by the logged-in user
   const fetchMyBooks = async () => {
     if (!localStorage.getItem("token")) {
       setMyBooks([]);
@@ -107,7 +112,6 @@ function BookLoop() {
     }
   };
 
-  // Fetch exchange requests
   const fetchExchangeRequests = async () => {
     if (!localStorage.getItem("token")) {
       setExchangeRequests([]);
@@ -127,14 +131,12 @@ function BookLoop() {
     }
   };
 
-  // Load books and requests when the page opens
   useEffect(() => {
     fetchBooks();
     fetchMyBooks();
     fetchExchangeRequests();
   }, []);
 
-  // Fetch user profile
   useEffect(() => {
     async function fetchProfile() {
       if (!localStorage.getItem("token")) return;
@@ -153,7 +155,6 @@ function BookLoop() {
     fetchProfile();
   }, []);
 
-  // Clean up book image preview
   useEffect(() => {
     return () => {
       if (imagePreview) {
@@ -162,7 +163,6 @@ function BookLoop() {
     };
   }, [imagePreview]);
 
-  // Clean up profile picture preview
   useEffect(() => {
     return () => {
       if (profilePicturePreview) {
@@ -933,7 +933,6 @@ function BookLoop() {
                 </div>
               </section>
 
-              {/* Categories */}
               <section style={{ marginTop: "30px", marginBottom: "30px" }}>
                 <h2>Explore Categories</h2>
                 <p>Find your next favourite book by category.</p>
@@ -978,7 +977,6 @@ function BookLoop() {
                 </div>
               </section>
 
-              {/* Recently added books */}
               <section style={{ marginTop: "35px" }}>
                 <div
                   style={{
@@ -1163,7 +1161,6 @@ function BookLoop() {
                 </p>
               )}
 
-              {/* Profile Picture */}
               <div
                 style={{
                   textAlign: "center",
@@ -1195,7 +1192,6 @@ function BookLoop() {
                 />
 
                 <h3>{profile?.name || "Your Name"}</h3>
-
                 <p>Update your profile picture</p>
 
                 <input
@@ -1229,7 +1225,6 @@ function BookLoop() {
                 )}
               </div>
 
-              {/* Profile Details */}
               <label>Name</label>
               <input
                 type="text"

@@ -2,35 +2,13 @@
 const express = require("express");
 const router = express.Router();
 const multer = require("multer");
-const path = require("path");
-const fs = require("fs");
 
 const Book = require("../models/Book");
 const protect = require("../middleware/authMiddleware");
+const cloudinary = require("../config/cloudinary");
 
-// Create uploads folder automatically
-const uploadPath = path.join(__dirname, "..", "uploads");
-
-if (!fs.existsSync(uploadPath)) {
-    fs.mkdirSync(uploadPath, { recursive: true });
-}
-
-// Configure image storage
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, uploadPath);
-    },
-
-    filename: (req, file, cb) => {
-        const uniqueName =
-            Date.now() + "-" + Math.round(Math.random() * 1E9);
-
-        cb(
-            null,
-            uniqueName + path.extname(file.originalname).toLowerCase()
-        );
-    }
-});
+// Store uploaded image temporarily in memory
+const storage = multer.memoryStorage();
 
 // Allow image files only
 const fileFilter = (req, file, cb) => {
@@ -50,12 +28,33 @@ const fileFilter = (req, file, cb) => {
 };
 
 const upload = multer({
-    storage: storage,
-    fileFilter: fileFilter,
+    storage,
+    fileFilter,
     limits: {
         fileSize: 5 * 1024 * 1024
     }
 });
+
+// Upload image to Cloudinary
+const uploadToCloudinary = (file) => {
+    return new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                folder: "bookloop/books",
+                resource_type: "image"
+            },
+            (error, result) => {
+                if (error) {
+                    return reject(error);
+                }
+
+                resolve(result);
+            }
+        );
+
+        stream.end(file.buffer);
+    });
+};
 
 // GET: Get all books
 router.get("/", async (req, res) => {
@@ -80,15 +79,28 @@ router.get("/my-books", protect, async (req, res) => {
     }
 });
 
-// POST: Share a new book with an uploaded cover image
+// POST: Share a new book
 router.post("/", protect, upload.single("image"), async (req, res) => {
     try {
-        const { title, author, category, description, condition } = req.body;
+        const {
+            title,
+            author,
+            category,
+            description,
+            condition
+        } = req.body;
 
         if (!title || !author || !category) {
             return res.status(400).json({
                 message: "Title, author and category are required."
             });
+        }
+
+        let imageUrl = "";
+
+        if (req.file) {
+            const result = await uploadToCloudinary(req.file);
+            imageUrl = result.secure_url;
         }
 
         const book = new Book({
@@ -97,7 +109,7 @@ router.post("/", protect, upload.single("image"), async (req, res) => {
             category,
             description: description || "",
             condition: condition || "Good",
-            image: req.file ? `/uploads/${req.file.filename}` : "",
+            image: imageUrl,
             owner: req.user.id,
             available: true
         });
@@ -141,7 +153,7 @@ router.put("/:id/availability", protect, async (req, res) => {
     }
 });
 
-// DELETE: Delete a book shared by the logged-in user
+// DELETE: Delete a book
 router.delete("/:id", protect, async (req, res) => {
     try {
         const book = await Book.findOneAndDelete({
