@@ -2,10 +2,7 @@
 import axios from "axios";
 
 const API = axios.create({
-    baseURL: "https://onlinebookexchangeportal.onrender.com/api",
-    headers: {
-        "Content-Type": "application/json"
-    }
+    baseURL: "https://onlinebookexchangeportal.onrender.com/api"
 });
 
 // Automatically attach JWT token to API requests

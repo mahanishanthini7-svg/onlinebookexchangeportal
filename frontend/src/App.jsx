@@ -59,7 +59,6 @@ function BookLoop() {
   );
 
   const [profileMessage, setProfileMessage] = useState("");
-
   const [profilePictureFile, setProfilePictureFile] = useState(null);
   const [profilePicturePreview, setProfilePicturePreview] = useState("");
 
@@ -220,12 +219,7 @@ function BookLoop() {
 
       const response = await API.put(
         "/users/profile/picture",
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data"
-          }
-        }
+        formData
       );
 
       const updatedUser = response.data.user || response.data;
@@ -275,7 +269,6 @@ function BookLoop() {
     }
   };
 
-  // Page navigation
   const pagePaths = {
     dashboard: "/dashboard",
     browse: "/browse",
@@ -305,7 +298,6 @@ function BookLoop() {
     { label: "My Profile", page: "profile", icon: "👤" }
   ];
 
-  // Search only real database books
   const filteredBooks = books.filter((book) => {
     const searchText = search.toLowerCase();
 
@@ -325,7 +317,6 @@ function BookLoop() {
     navigate("/browse");
   };
 
-  // Add or remove a book from wishlist
   const addToWishlist = (book) => {
     const alreadyAdded = wishlist.some(
       (item) => String(item.id) === String(book.id)
@@ -340,7 +331,6 @@ function BookLoop() {
     }
   };
 
-  // Request a book exchange
   const requestExchange = async (book) => {
     if (!offeredTitle.trim() || !offeredAuthor.trim()) {
       alert("Please enter the title and author of the book you are offering.");
@@ -380,7 +370,6 @@ function BookLoop() {
     }
   };
 
-  // Accept or reject exchange request
   const updateExchangeRequest = async (requestId, status) => {
     try {
       await API.put(`/exchanges/${requestId}`, { status });
@@ -396,7 +385,6 @@ function BookLoop() {
     }
   };
 
-  // Delete exchange request
   const deleteExchangeRequest = async (requestId) => {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this exchange request? It will disappear from both users' accounts."
@@ -418,7 +406,6 @@ function BookLoop() {
     }
   };
 
-  // Change book availability
   const toggleAvailability = async (book) => {
     try {
       await API.put(`/books/${book._id}`, {
@@ -441,7 +428,6 @@ function BookLoop() {
     }
   };
 
-  // Delete a book shared by you
   const deleteBook = async (bookId) => {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this book?"
@@ -459,12 +445,12 @@ function BookLoop() {
     } catch (error) {
       alert(
         error.response?.data?.message ||
-        "Unable to delete this book."
+        "Unable to delete book."
       );
     }
   };
 
-  // Share a new book
+  // Share a new book using FormData
   const addBook = async (event) => {
     event.preventDefault();
 
@@ -484,11 +470,8 @@ function BookLoop() {
         formData.append("image", newImage);
       }
 
-      await API.post("/books", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data"
-        }
-      });
+      // Let Axios set the multipart content type automatically
+      await API.post("/books", formData);
 
       alert("Your book has been shared successfully!");
 
@@ -503,6 +486,9 @@ function BookLoop() {
 
       navigate("/my-books");
     } catch (error) {
+      console.log("BOOK UPLOAD ERROR:", error);
+      console.log("SERVER RESPONSE:", error.response?.data);
+
       alert(
         error.response?.data?.message ||
         "Unable to share your book. Please try again."
@@ -510,7 +496,6 @@ function BookLoop() {
     }
   };
 
-  // Save profile details
   const saveProfile = async () => {
     try {
       const response = await API.put("/users/profile", profile);
@@ -596,7 +581,6 @@ function BookLoop() {
     );
   };
 
-  // Display exchange requests
   const renderExchangeRequests = () => {
     if (!exchangeRequests.length) {
       return (
@@ -787,7 +771,6 @@ function BookLoop() {
 
   return (
     <div className="app">
-      {/* Top navigation */}
       <nav className="navbar">
         <div className="logo" onClick={() => navigate("/dashboard")}>
           📚 BookLoop
@@ -845,7 +828,6 @@ function BookLoop() {
       </nav>
 
       <div className="dashboard-layout">
-        {/* Sidebar */}
         <aside className="sidebar">
           <h3>Menu</h3>
 
@@ -878,7 +860,6 @@ function BookLoop() {
           </div>
         </aside>
 
-        {/* Main content */}
         <main className="main-content">
           <div className="page-heading">
             <h1>
@@ -1417,3 +1398,5 @@ function App() {
 }
 
 export default App;
+
+
