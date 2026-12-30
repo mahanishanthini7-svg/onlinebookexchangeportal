@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import {
   Routes,
@@ -440,7 +441,7 @@ function BookLoop() {
     }
   };
 
-  // NEW: Update an existing book cover
+  // Update an existing book cover
   const updateBookCover = async (book, event) => {
     const file = event.target.files[0];
 
@@ -1018,7 +1019,7 @@ function BookLoop() {
             </section>
           )}
 
-          {/* My Books with Update Cover option */}
+          {/* My Books with compact Update Cover button */}
           {location.pathname === "/my-books" && (
             <section>
               <h2>📖 My Shared Books</h2>
@@ -1059,28 +1060,24 @@ function BookLoop() {
                             : "Mark Available"}
                         </button>
 
-                        {/* NEW: Select a replacement cover */}
-                        <label
-                          style={{
-                            display: "block",
-                            margin: "10px 0",
-                            fontWeight: "600"
-                          }}
-                        >
-                          🖼️ Update Book Cover
+                        {/* Compact Update Cover button */}
+                        <div className="update-cover-container">
+                          <label
+                            htmlFor={`cover-${book._id}`}
+                            className="update-cover-label"
+                          >
+                            🖼️ Update Cover
+                          </label>
+
                           <input
+                            id={`cover-${book._id}`}
                             type="file"
                             accept="image/jpeg,image/png,image/webp,image/gif"
                             onChange={(event) =>
                               updateBookCover(book, event)
                             }
-                            style={{
-                              display: "block",
-                              width: "100%",
-                              marginTop: "8px"
-                            }}
                           />
-                        </label>
+                        </div>
 
                         <button onClick={() => deleteBook(book._id)}>
                           🗑 Delete Book

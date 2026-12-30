@@ -780,3 +780,32 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* UPDATE BOOK COVER BUTTON */
+
+.update-cover-container {
+  display: inline-block;
+  margin: 10px 0;
+}
+
+.update-cover-container input[type="file"] {
+  display: none;
+}
+
+.update-cover-label {
+  display: inline-block;
+  padding: 9px 12px;
+  background: #EAF5FB;
+  color: #287DAE;
+  border: 1px solid #55A9D6;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.update-cover-label:hover {
+  background: #55A9D6;
+  color: white;
+}
