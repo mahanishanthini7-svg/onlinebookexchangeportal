@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import {
   Routes,
@@ -11,9 +10,7 @@ import Auth from "./Auth";
 import "./App.css";
 
 function getBookImageUrl(image) {
-  if (!image) {
-    return "https://placehold.co/300x420?text=Book";
-  }
+  if (!image) return "https://placehold.co/300x420?text=Book";
 
   if (image.startsWith("/uploads/")) {
     return `https://onlinebookexchangeportal.onrender.com${image}`;
@@ -80,12 +77,12 @@ function BookLoop() {
     try {
       const response = await API.get("/books");
 
-      const databaseBooks = response.data.map((book) => ({
-        ...book,
-        id: book._id
-      }));
-
-      setBooks(databaseBooks);
+      setBooks(
+        response.data.map((book) => ({
+          ...book,
+          id: book._id
+        }))
+      );
     } catch (error) {
       console.log("Backend connection error:", error.message);
     }
@@ -156,9 +153,7 @@ function BookLoop() {
 
   useEffect(() => {
     return () => {
-      if (imagePreview) {
-        URL.revokeObjectURL(imagePreview);
-      }
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
     };
   }, [imagePreview]);
 
@@ -170,21 +165,17 @@ function BookLoop() {
     };
   }, [profilePicturePreview]);
 
-  // Select book cover image
   const handleImageChange = (event) => {
     const file = event.target.files[0];
 
     if (file) {
-      if (imagePreview) {
-        URL.revokeObjectURL(imagePreview);
-      }
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
 
       setNewImage(file);
       setImagePreview(URL.createObjectURL(file));
     }
   };
 
-  // Select profile picture
   const handleProfilePictureChange = (event) => {
     const file = event.target.files[0];
 
@@ -206,7 +197,6 @@ function BookLoop() {
     setProfilePicturePreview(URL.createObjectURL(file));
   };
 
-  // Upload profile picture
   const uploadProfilePicture = async () => {
     if (!profilePictureFile) {
       alert("Please select a picture first.");
@@ -243,7 +233,6 @@ function BookLoop() {
     }
   };
 
-  // Remove profile picture
   const removeProfilePicture = async () => {
     if (!window.confirm("Are you sure you want to remove your profile picture?")) {
       return;
@@ -406,9 +395,10 @@ function BookLoop() {
     }
   };
 
+  // Update book availability
   const toggleAvailability = async (book) => {
     try {
-      await API.put(`/books/${book._id}`, {
+      await API.put(`/books/${book._id}/availability`, {
         available: !book.available
       });
 
@@ -450,7 +440,47 @@ function BookLoop() {
     }
   };
 
-  // Share a new book using FormData
+  // NEW: Update an existing book cover
+  const updateBookCover = async (book, event) => {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Please select a valid image.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Please select an image smaller than 5 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      await API.put(`/books/${book._id}/image`, formData);
+
+      alert(`Cover image for "${book.title}" updated successfully!`);
+
+      await fetchBooks();
+      await fetchMyBooks();
+    } catch (error) {
+      console.log("BOOK COVER UPDATE ERROR:", error);
+      console.log("SERVER RESPONSE:", error.response?.data);
+
+      alert(
+        error.response?.data?.message ||
+        "Unable to update book cover."
+      );
+    } finally {
+      event.target.value = "";
+    }
+  };
+
   const addBook = async (event) => {
     event.preventDefault();
 
@@ -470,7 +500,6 @@ function BookLoop() {
         formData.append("image", newImage);
       }
 
-      // Let Axios set the multipart content type automatically
       await API.post("/books", formData);
 
       alert("Your book has been shared successfully!");
@@ -522,7 +551,6 @@ function BookLoop() {
     }));
   };
 
-  // Display book cards
   const renderBookCards = (bookList) => {
     if (!bookList.length) {
       return (
@@ -557,8 +585,7 @@ function BookLoop() {
               <p>📚 {book.category}</p>
 
               <p>
-                Status:{" "}
-                {book.available ? "Available" : "Unavailable"}
+                Status: {book.available ? "Available" : "Unavailable"}
               </p>
 
               <div className="book-card-buttons">
@@ -834,9 +861,7 @@ function BookLoop() {
           {menuItems.map((item) => (
             <button
               key={item.page}
-              className={
-                activePage === item.page ? "active-menu" : ""
-              }
+              className={activePage === item.page ? "active-menu" : ""}
               onClick={() => openPage(item.page)}
             >
               <span>{item.icon}</span>
@@ -872,17 +897,14 @@ function BookLoop() {
             <p>Discover books. Share stories. Exchange knowledge.</p>
           </div>
 
-          {/* Dashboard */}
           {location.pathname === "/dashboard" && (
             <>
               <section className="banner">
                 <h2>Welcome to BookLoop! 📚</h2>
-
                 <p>
                   Give a book, get a book. Connect with readers and exchange
                   your favourite stories.
                 </p>
-
                 <button onClick={() => navigate("/browse")}>
                   Explore Books →
                 </button>
@@ -951,7 +973,6 @@ function BookLoop() {
                       >
                         {category.icon}
                       </span>
-
                       {category.name}
                     </button>
                   ))}
@@ -983,7 +1004,6 @@ function BookLoop() {
             </>
           )}
 
-          {/* Browse Books */}
           {location.pathname === "/browse" && (
             <section>
               <h2>📚 Browse Books</h2>
@@ -998,7 +1018,7 @@ function BookLoop() {
             </section>
           )}
 
-          {/* My Books */}
+          {/* My Books with Update Cover option */}
           {location.pathname === "/my-books" && (
             <section>
               <h2>📖 My Shared Books</h2>
@@ -1007,7 +1027,6 @@ function BookLoop() {
                 <div className="empty-message">
                   <h3>You have not shared any books yet.</h3>
                   <p>Share a book and let another reader enjoy it!</p>
-
                   <button onClick={() => navigate("/share")}>
                     + Share a Book
                   </button>
@@ -1040,6 +1059,29 @@ function BookLoop() {
                             : "Mark Available"}
                         </button>
 
+                        {/* NEW: Select a replacement cover */}
+                        <label
+                          style={{
+                            display: "block",
+                            margin: "10px 0",
+                            fontWeight: "600"
+                          }}
+                        >
+                          🖼️ Update Book Cover
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                            onChange={(event) =>
+                              updateBookCover(book, event)
+                            }
+                            style={{
+                              display: "block",
+                              width: "100%",
+                              marginTop: "8px"
+                            }}
+                          />
+                        </label>
+
                         <button onClick={() => deleteBook(book._id)}>
                           🗑 Delete Book
                         </button>
@@ -1051,7 +1093,6 @@ function BookLoop() {
             </section>
           )}
 
-          {/* Wishlist */}
           {location.pathname === "/wishlist" && (
             <section>
               <h2>💙 My Wishlist</h2>
@@ -1059,7 +1100,6 @@ function BookLoop() {
             </section>
           )}
 
-          {/* Exchange Requests */}
           {location.pathname === "/exchanges" && (
             <section>
               <h2>🔄 Exchange Requests</h2>
@@ -1067,7 +1107,6 @@ function BookLoop() {
             </section>
           )}
 
-          {/* Share a Book */}
           {location.pathname === "/share" && (
             <section className="share-section">
               <h2>➕ Share a Book</h2>
@@ -1131,7 +1170,6 @@ function BookLoop() {
             </section>
           )}
 
-          {/* My Profile */}
           {location.pathname === "/profile" && (
             <section className="profile-section">
               <h2>👤 My Profile</h2>
@@ -1255,7 +1293,6 @@ function BookLoop() {
             </section>
           )}
 
-          {/* Book Details */}
           {location.pathname.startsWith("/book/") && (
             <section className="book-details">
               {selectedBook ? (
@@ -1386,7 +1423,6 @@ function BookLoop() {
   );
 }
 
-// Main App
 function App() {
   return (
     <Routes>
@@ -1398,5 +1434,3 @@ function App() {
 }
 
 export default App;
-
-

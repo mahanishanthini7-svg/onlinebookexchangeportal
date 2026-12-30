@@ -7,35 +7,26 @@ const Book = require("../models/Book");
 const protect = require("../middleware/authMiddleware");
 const cloudinary = require("../config/cloudinary");
 
-// Store uploaded image temporarily in memory
-const storage = multer.memoryStorage();
-
-// Allow image files only
-const fileFilter = (req, file, cb) => {
-    const allowedTypes = [
-        "image/jpeg",
-        "image/jpg",
-        "image/png",
-        "image/webp",
-        "image/gif"
-    ];
-
-    if (allowedTypes.includes(file.mimetype)) {
-        cb(null, true);
-    } else {
-        cb(new Error("Only JPG, PNG, WEBP and GIF images are allowed."));
-    }
-};
-
 const upload = multer({
-    storage,
-    fileFilter,
-    limits: {
-        fileSize: 5 * 1024 * 1024
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+        const allowed = [
+            "image/jpeg",
+            "image/jpg",
+            "image/png",
+            "image/webp",
+            "image/gif"
+        ];
+
+        if (allowed.includes(file.mimetype)) {
+            cb(null, true);
+        } else {
+            cb(new Error("Only JPG, PNG, WEBP and GIF images are allowed."));
+        }
     }
 });
 
-// Upload image to Cloudinary
 const uploadToCloudinary = (file) => {
     return new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(
@@ -44,10 +35,7 @@ const uploadToCloudinary = (file) => {
                 resource_type: "image"
             },
             (error, result) => {
-                if (error) {
-                    return reject(error);
-                }
-
+                if (error) return reject(error);
                 resolve(result);
             }
         );
@@ -56,7 +44,7 @@ const uploadToCloudinary = (file) => {
     });
 };
 
-// GET: Get all books
+// GET: All books
 router.get("/", async (req, res) => {
     try {
         const books = await Book.find().sort({ createdAt: -1 });
@@ -66,12 +54,11 @@ router.get("/", async (req, res) => {
     }
 });
 
-// GET: Get books shared by logged-in user
+// GET: My books
 router.get("/my-books", protect, async (req, res) => {
     try {
-        const books = await Book.find({
-            owner: req.user.id
-        }).sort({ createdAt: -1 });
+        const books = await Book.find({ owner: req.user.id })
+            .sort({ createdAt: -1 });
 
         res.json(books);
     } catch (error) {
@@ -79,16 +66,10 @@ router.get("/my-books", protect, async (req, res) => {
     }
 });
 
-// POST: Share a new book
+// POST: Add a new book
 router.post("/", protect, upload.single("image"), async (req, res) => {
     try {
-        const {
-            title,
-            author,
-            category,
-            description,
-            condition
-        } = req.body;
+        const { title, author, category, description, condition } = req.body;
 
         if (!title || !author || !category) {
             return res.status(400).json({
@@ -120,13 +101,46 @@ router.post("/", protect, upload.single("image"), async (req, res) => {
             message: "Book shared successfully!",
             book: savedBook
         });
-
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 });
 
-// PUT: Change book availability
+// PUT: Update an existing book's cover image
+router.put("/:id/image", protect, upload.single("image"), async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                message: "Please select a cover image."
+            });
+        }
+
+        const book = await Book.findOne({
+            _id: req.params.id,
+            owner: req.user.id
+        });
+
+        if (!book) {
+            return res.status(404).json({
+                message: "Book not found or you are not the owner."
+            });
+        }
+
+        const result = await uploadToCloudinary(req.file);
+
+        book.image = result.secure_url;
+        await book.save();
+
+        res.json({
+            message: "Book cover updated successfully!",
+            book
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// PUT: Change availability
 router.put("/:id/availability", protect, async (req, res) => {
     try {
         const book = await Book.findOne({
@@ -147,7 +161,6 @@ router.put("/:id/availability", protect, async (req, res) => {
             message: "Book availability updated successfully!",
             book
         });
-
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -167,16 +180,13 @@ router.delete("/:id", protect, async (req, res) => {
             });
         }
 
-        res.json({
-            message: "Book deleted successfully!"
-        });
-
+        res.json({ message: "Book deleted successfully!" });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 });
 
-// GET: Get one book by ID
+// GET: One book by ID
 router.get("/:id", async (req, res) => {
     try {
         const book = await Book.findById(req.params.id);
@@ -188,20 +198,18 @@ router.get("/:id", async (req, res) => {
         }
 
         res.json(book);
-
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 });
 
-// Handle upload errors
+// Upload error handler
 router.use((error, req, res, next) => {
-    if (error instanceof multer.MulterError) {
-        if (error.code === "LIMIT_FILE_SIZE") {
-            return res.status(400).json({
-                message: "Image size must be 5 MB or less."
-            });
-        }
+    if (error instanceof multer.MulterError &&
+        error.code === "LIMIT_FILE_SIZE") {
+        return res.status(400).json({
+            message: "Image size must be 5 MB or less."
+        });
     }
 
     res.status(400).json({
