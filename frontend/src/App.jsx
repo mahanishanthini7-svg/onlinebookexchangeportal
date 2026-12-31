@@ -526,18 +526,46 @@ function BookLoop() {
     }
   };
 
+  // Save profile details without sending the profile picture again
   const saveProfile = async () => {
     try {
-      const response = await API.put("/users/profile", profile);
-      const updatedProfile = response.data.user || profile;
+      const profileDetails = {
+        name: profile?.name || "",
+        phone: profile?.phone || "",
+        whatsapp: profile?.whatsapp || "",
+        city: profile?.city || "",
+        preferredContact: profile?.preferredContact || "WhatsApp",
+        bio: profile?.bio || ""
+      };
+
+      const response = await API.put(
+        "/users/profile",
+        profileDetails
+      );
+
+      const serverUser = response.data.user || response.data;
+
+      const updatedProfile = {
+        ...profile,
+        ...serverUser,
+        ...profileDetails
+      };
 
       setProfile(updatedProfile);
-      localStorage.setItem("user", JSON.stringify(updatedProfile));
+
+      localStorage.setItem(
+        "user",
+        JSON.stringify(updatedProfile)
+      );
 
       setProfileMessage("Profile updated successfully!");
 
       setTimeout(() => setProfileMessage(""), 3000);
+
     } catch (error) {
+      console.log("PROFILE UPDATE ERROR:", error);
+      console.log("SERVER RESPONSE:", error.response?.data);
+
       setProfileMessage(
         error.response?.data?.message ||
         "Unable to update profile."
@@ -1060,7 +1088,6 @@ function BookLoop() {
                             : "Mark Available"}
                         </button>
 
-                        {/* Compact Update Cover button */}
                         <div className="update-cover-container">
                           <label
                             htmlFor={`cover-${book._id}`}
